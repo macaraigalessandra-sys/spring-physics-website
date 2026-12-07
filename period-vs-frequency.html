@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Period vs Frequency: Spring and Pendulum</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3F6F4;--card:#FFFFFF;--ink:#17252B;--mute:#5B6B72;--line:#D5DEDB;--a:#E0522B;--b:#2467D6;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1A1E;--card:#17252B;--ink:#EAF2EF;--mute:#9FB1B8;--line:#2A3C43;--a:#FF8A63;--b:#6EA3FF;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F1A1E;--card:#17252B;--ink:#EAF2EF;--mute:#9FB1B8;--line:#2A3C43;--a:#FF8A63;--b:#6EA3FF;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:clamp(26px,4vw,40px);font-weight:900;margin:0 0 14px;letter-spacing:-.01em}
+h2{font-size:20px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.dot{width:14px;height:14px;border-radius:50%;display:inline-block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+@media (max-width:760px){.pair{grid-template-columns:1fr}}
+canvas{width:100%;display:block;background:var(--bg);border-radius:12px;touch-action:none;cursor:grab}
+#c1,#c2{height:420px}
+#c3{height:300px;cursor:default;touch-action:auto}
+button{font:inherit;font-weight:700;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:999px;cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.ctl{display:grid;grid-template-columns:78px 1fr 62px;align-items:center;gap:8px;margin-top:8px}
+.ctl output{text-align:right;font-weight:900}
+input[type=range]{width:100%;height:28px}
+.read{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.read div{background:var(--bg);border-radius:10px;padding:8px;text-align:center}
+.read b{display:block;font-size:26px;font-weight:900;line-height:1.1}
+.read span{font-size:14px;color:var(--mute);font-weight:700}
+.sum{display:flex;flex-wrap:wrap;gap:6px 24px;font-weight:800;margin-top:10px}
+.eq{font-size:22px;font-weight:900;text-align:center;margin-top:8px}
+<style>
+.site-nav{max-width:1100px;margin:0 auto;padding:12px 16px 0;display:flex;gap:8px;flex-wrap:wrap}
+.site-nav a{display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:999px;color:var(--ink);background:var(--card);text-decoration:none;font:700 13px Nunito,system-ui,sans-serif}
+.site-nav a:hover,.site-nav a[aria-current="page"]{border-color:var(--pe,var(--b,#2467D6));background:var(--bg)}
+</style>
+</style>
+</head>
+<body>
+<nav class="site-nav" aria-label="Physics activities">
+<a href="index.html">KE vs PE</a>
+<a href="period-vs-frequency.html" aria-current="page">Period vs Frequency</a>
+<a href="spring-energy.html">Spring Energy</a>
+<a href="spring-lab.html">Spring Lab</a>
+<a href="hookes-law.html">Hooke’s Law</a>
+</nav>
+<main>
+<h1>Period vs frequency</h1>
+<div class="btns"><button id="pause">Pause</button><button id="slow">Slow motion: off</button><button id="reset">Restart</button></div>
+<div class="pair">
+  <div class="card">
+    <h2><span class="dot" style="background:var(--a)"></span>Spring</h2>
+    <canvas id="c1" role="img" aria-label="A block bouncing on a spring"></canvas>
+    <div class="ctl"><label for="k">Stiffness</label><input id="k" type="range" min="10" max="200" step="5" value="40"><output id="ko"></output></div>
+    <div class="ctl"><label for="m">Mass</label><input id="m" type="range" min="0.5" max="8" step="0.5" value="1"><output id="mo"></output></div>
+    <div class="read"><div><b id="T1"></b><span>Period (s)</span></div><div><b id="F1"></b><span>Frequency (Hz)</span></div></div>
+  </div>
+  <div class="card">
+    <h2><span class="dot" style="background:var(--b)"></span>Grandfather clock pendulum</h2>
+    <canvas id="c2" role="img" aria-label="A grandfather clock with a swinging pendulum"></canvas>
+    <div class="ctl"><label for="L">Length</label><input id="L" type="range" min="0.25" max="2" step="0.25" value="1"><output id="Lo"></output></div>
+    <div class="ctl" style="visibility:hidden"><label>.</label><span></span><span></span></div>
+    <div class="read"><div><b id="T2"></b><span>Period (s)</span></div><div><b id="F2"></b><span>Frequency (Hz)</span></div></div>
+  </div>
+</div>
+<div class="card">
+  <h2>Period and frequency on the timeline</h2>
+  <canvas id="c3" role="img" aria-label="Timeline of the last 6 seconds in 1-second boxes, with a tick for every completed cycle and a count in each box"></canvas>
+  <div class="sum"><span style="color:var(--a)" id="s1"></span><span style="color:var(--b)" id="s2"></span></div>
+  <div class="eq">f = 1 / T</div>
+</div>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i)}
+var G=9.8,TW=6,c1=$("c1"),c2=$("c2"),c3=$("c3"),x1=c1.getContext("2d"),x2=c2.getContext("2d"),x3=c3.getContext("2d");
+var k=40,m=1,L=1,A=0.2,th0=0.17,pS=0,pP=0,dS=A,thP=th0,dragS=false,dragP=false,paused=false,slow=false,now=0,tk=[[0],[0]],cnt=[0,0],t0=performance.now();
+var PX=260,YEQ=230,PIV=170,PL=190,TMAX=0.26;
+function Ts(){return 2*Math.PI*Math.sqrt(m/k)}
+function Tp(){return 2*Math.PI*Math.sqrt(L/G)}
+function upd(){$("ko").textContent=k+" N/m";$("mo").textContent=m+" kg";$("Lo").textContent=L.toFixed(2)+" m";
+  $("T1").textContent=Ts().toFixed(2);$("F1").textContent=(1/Ts()).toFixed(2);$("T2").textContent=Tp().toFixed(2);$("F2").textContent=(1/Tp()).toFixed(2)}
+$("k").oninput=function(e){k=+e.target.value;upd()};
+$("m").oninput=function(e){m=+e.target.value;upd()};
+$("L").oninput=function(e){L=+e.target.value;upd()};
+$("pause").onclick=function(e){paused=!paused;e.target.textContent=paused?"Play":"Pause"};
+$("slow").onclick=function(e){slow=!slow;e.target.textContent="Slow motion: "+(slow?"on":"off")};
+$("reset").onclick=function(){pS=pP=0;now=0;tk=[[0],[0]];cnt=[0,0];dS=A;thP=th0};
+function rel(e,cv){var r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+c1.onpointerdown=function(e){dragS=true;c1.setPointerCapture(e.pointerId);c1.style.cursor="grabbing";mvS(e)};
+function mvS(e){if(dragS)dS=Math.max(-0.3,Math.min(0.3,(rel(e,c1)[1]-YEQ)/PX))}
+c1.onpointermove=mvS;
+c1.onpointerup=c1.onpointercancel=function(){if(!dragS)return;dragS=false;c1.style.cursor="grab";A=Math.max(0.05,Math.abs(dS));pS=dS>=0?0:Math.PI;cnt[0]=Math.floor(pS/6.2832)};
+function mvP(e){if(!dragP)return;var cw=c2.clientWidth,p=rel(e,c2);var s=Math.max(-1,Math.min(1,(p[0]-cw/2)/(PL*L/2)));thP=Math.max(-TMAX,Math.min(TMAX,Math.asin(s)))}
+c2.onpointerdown=function(e){dragP=true;c2.setPointerCapture(e.pointerId);c2.style.cursor="grabbing";mvP(e)};
+c2.onpointermove=mvP;
+c2.onpointerup=c2.onpointercancel=function(){if(!dragP)return;dragP=false;c2.style.cursor="grab";th0=Math.max(0.05,Math.abs(thP));pP=thP>=0?0:Math.PI;cnt[1]=0};
+function setup(cv,c){var dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+  if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);return[W,H]}
+function frame(t){
+  var dt=Math.min(.05,(t-t0)/1000);t0=t;if(slow)dt*=.3;
+  if(!paused){
+    now+=dt;
+    if(!dragS)pS+=Math.sqrt(k/m)*dt;
+    if(!dragP)pP+=Math.sqrt(G/L)*dt;
+    [pS,pP].forEach(function(p,i){var n=Math.floor(p/6.2832);if(n>cnt[i]){cnt[i]=n;tk[i].push(now)}
+      while(tk[i].length&&now-tk[i][0]>TW+1)tk[i].shift()});
+  }
+  if(!dragS)dS=A*Math.cos(pS);
+  if(!dragP)thP=th0*Math.cos(pP);
+  var css=getComputedStyle(document.documentElement),V=function(n){return css.getPropertyValue(n).trim()};
+  var ink=V("--ink"),mute=V("--mute"),line=V("--line"),ca=V("--a"),cb=V("--b"),card=V("--card"),i,c,wh,W,H;
+  // spring
+  c=x1;wh=setup(c1,c);W=wh[0];H=wh[1];
+  var sx=W/2,bw=100,bh=34+m*8,cy=YEQ+dS*PX,top=cy-bh/2;
+  c.fillStyle=mute;c.fillRect(sx-70,0,140,10);
+  c.setLineDash([8,7]);c.strokeStyle=line;c.lineWidth=2;c.beginPath();c.moveTo(6,YEQ);c.lineTo(W-6,YEQ);c.stroke();c.setLineDash([]);
+  var n=12,seg=(top-10-24)/n;
+  c.strokeStyle=ink;c.lineWidth=1.5+k/50;c.lineJoin="round";c.beginPath();c.moveTo(sx,10);c.lineTo(sx,22);
+  for(i=0;i<n;i++)c.lineTo(sx+(i%2?-15:15),22+seg*(i+.5));
+  c.lineTo(sx,top-12);c.lineTo(sx,top);c.stroke();
+  c.fillStyle=ca;c.beginPath();c.roundRect(sx-bw/2,top,bw,bh,10);c.fill();
+  c.fillStyle=card;c.font="900 17px Nunito,system-ui,sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(m+" kg",sx,cy);
+  // clock
+  c=x2;wh=setup(c2,c);W=wh[0];H=wh[1];
+  var cx=W/2,cw=Math.min(230,W*.7),wood="#7A4B2A",woodL="#A06A3E";
+  c.fillStyle=wood;c.beginPath();c.roundRect(cx-cw/2,10,cw,H-20,14);c.fill();
+  c.fillStyle=woodL;c.beginPath();c.roundRect(cx-cw/2+10,PIV-30,cw-20,H-PIV-0,10);c.fill();
+  c.fillStyle="#2A1A10";c.beginPath();c.roundRect(cx-cw/2+18,PIV-22,cw-36,H-PIV-18,8);c.fill();
+  c.fillStyle="#F6F1E7";c.beginPath();c.arc(cx,86,50,0,7);c.fill();c.strokeStyle="#C9A24A";c.lineWidth=5;c.stroke();
+  c.strokeStyle="#2A1A10";c.lineWidth=2;
+  for(i=0;i<12;i++){var a=i*Math.PI/6;c.beginPath();c.moveTo(cx+Math.sin(a)*40,86-Math.cos(a)*40);c.lineTo(cx+Math.sin(a)*46,86-Math.cos(a)*46);c.stroke()}
+  c.lineWidth=4;c.lineCap="round";c.beginPath();c.moveTo(cx,86);c.lineTo(cx-22,86-14);c.stroke();c.beginPath();c.moveTo(cx,86);c.lineTo(cx+8,86-32);c.stroke();
+  var Lp=PL*L/2,bx=cx+Lp*Math.sin(thP),by=PIV+Lp*Math.cos(thP);
+  c.strokeStyle="#D9B45A";c.lineWidth=3;c.beginPath();c.moveTo(cx,PIV);c.lineTo(bx,by);c.stroke();
+  c.fillStyle=cb;c.beginPath();c.arc(bx,by,17,0,7);c.fill();c.strokeStyle="#D9B45A";c.lineWidth=3;c.stroke();
+  c.fillStyle="#D9B45A";c.beginPath();c.arc(cx,PIV,4,0,7);c.fill();
+  c.setLineDash([5,6]);c.strokeStyle="rgba(217,180,90,.6)";c.lineWidth=2;c.beginPath();c.moveTo(cx,PIV);c.lineTo(cx,PIV+Lp+22);c.stroke();c.setLineDash([]);
+  // timeline
+  c=x3;wh=setup(c3,c);W=wh[0];H=wh[1];
+  var gx0=84,gx1=W-14,px=function(tt){return gx1-(now-tt)/TW*(gx1-gx0)},rows=[[70,ca,"Spring",Ts],[190,cb,"Pendulum",Tp]],fl=Math.floor(now),s;
+  c.font="700 12px Nunito,system-ui,sans-serif";c.textAlign="center";c.textBaseline="top";
+  for(s=fl-TW;s<=fl;s++){var xl=px(s),xr=Math.min(gx1,px(s+1));if(xr<=gx0)continue;var xs=Math.max(gx0,xl);
+    if(s%2===0){c.fillStyle=line;c.globalAlpha=.4;c.fillRect(xs,20,xr-xs,H-24);c.globalAlpha=1}
+    if(xl>=gx0){c.strokeStyle=mute;c.lineWidth=1;c.beginPath();c.moveTo(xl,20);c.lineTo(xl,H-4);c.stroke()}
+    if(xr-xs>22){c.fillStyle=mute;c.fillText("1 s",(xs+xr)/2,3)}}
+  rows.forEach(function(r,j){
+    c.fillStyle=r[1];c.font="900 14px Nunito,system-ui,sans-serif";c.textAlign="left";c.textBaseline="middle";c.fillText(r[2],6,r[0]);
+    c.strokeStyle=r[1];c.lineWidth=5;c.lineCap="round";
+    tk[j].forEach(function(tt){var x=px(tt);if(x<gx0-1)return;c.beginPath();c.moveTo(x,r[0]-20);c.lineTo(x,r[0]+20);c.stroke()});
+    var q=tk[j],qa=q[q.length-1],qb=q[q.length-2];
+    if(qb!==undefined&&px(qb)>gx0){var xa=px(qa),xb=px(qb),yb=r[0]-30;c.lineWidth=3;c.lineCap="butt";c.beginPath();c.moveTo(xb,yb);c.lineTo(xa,yb);c.moveTo(xb,yb-6);c.lineTo(xb,yb+6);c.moveTo(xa,yb-6);c.lineTo(xa,yb+6);c.stroke();
+      if(true){c.font="900 14px Nunito,system-ui,sans-serif";c.textAlign="center";c.textBaseline="bottom";c.fillText((xa-xb>110?"Period T = ":"T = ")+r[3]().toFixed(2)+" s",(xa+xb)/2,yb-6)}}
+    c.font="900 26px Nunito,system-ui,sans-serif";c.textAlign="center";c.textBaseline="middle";
+    for(s=fl-TW;s<fl;s++){if(s<0||px(s)<gx0-1)continue;var n=tk[j].filter(function(tt){return tt>=s&&tt<s+1}).length;c.fillText(n,(px(s)+px(s+1))/2,r[0]+52)}
+  });
+  $("s1").textContent="Spring: "+(1/Ts()).toFixed(2)+" bounces in every second";
+  $("s2").textContent="Pendulum: "+(1/Tp()).toFixed(2)+" swings in every second";
+  requestAnimationFrame(frame);
+}
+upd();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
