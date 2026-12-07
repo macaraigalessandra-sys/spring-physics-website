@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spring Lab: Mass vs Stiffness</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3F6F4;--card:#FFFFFF;--ink:#17252B;--mute:#5B6B72;--line:#D5DEDB;--a:#E0522B;--b:#2467D6;--track:#E6ECE9;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1A1E;--card:#17252B;--ink:#EAF2EF;--mute:#9FB1B8;--line:#2A3C43;--a:#FF8A63;--b:#6EA3FF;--track:#22343B;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F1A1E;--card:#17252B;--ink:#EAF2EF;--mute:#9FB1B8;--line:#2A3C43;--a:#FF8A63;--b:#6EA3FF;--track:#22343B;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:clamp(26px,4vw,40px);font-weight:900;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0 0 16px;max-width:60ch}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+button{font:inherit;font-weight:700;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:999px;cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:720px){.grid,.lessons{grid-template-columns:1fr!important}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.card h2{margin:0 0 6px;font-size:20px;display:flex;align-items:center;gap:8px}
+.dot{width:14px;height:14px;border-radius:50%;display:inline-block}
+canvas{width:100%;height:340px;display:block;background:var(--bg);border-radius:12px;touch-action:none;cursor:grab}
+.ctl{display:grid;grid-template-columns:110px 1fr 70px;align-items:center;gap:8px;margin-top:10px}
+.ctl output{text-align:right;font-weight:900}
+input[type=range]{width:100%;height:28px}
+.read{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.read div{background:var(--bg);border-radius:10px;padding:8px;text-align:center}
+.read b{display:block;font-size:24px;font-weight:900;line-height:1.1}
+.read span{font-size:13px;color:var(--mute)}
+.cmp{margin-top:16px}
+.row{display:grid;grid-template-columns:90px 1fr;gap:10px;align-items:center;margin:8px 0}
+.bar{height:26px;background:var(--track);border-radius:8px;overflow:hidden;margin:3px 0;position:relative}
+.bar i{display:block;height:100%;border-radius:8px;transition:width .25s;min-width:2px}
+.bar em{position:absolute;left:8px;top:2px;font-style:normal;font-weight:900;font-size:14px;color:var(--ink);mix-blend-mode:normal;text-shadow:0 0 4px var(--card)}
+.insight{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--bg);border-left:5px solid var(--b);font-weight:700}
+.lessons{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
+.lessons h3{margin:0 0 6px;font-size:17px}
+.lessons p{margin:0;color:var(--mute);font-size:15px}
+.eq{font-size:20px;font-weight:900;text-align:center;margin-top:10px}
+.ctrls{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+<style>
+.site-nav{max-width:1100px;margin:0 auto;padding:12px 16px 0;display:flex;gap:8px;flex-wrap:wrap}
+.site-nav a{display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:999px;color:var(--ink);background:var(--card);text-decoration:none;font:700 13px Nunito,system-ui,sans-serif}
+.site-nav a:hover,.site-nav a[aria-current="page"]{border-color:var(--pe,var(--b,#2467D6));background:var(--bg)}
+</style>
+</style>
+</head>
+<body>
+<nav class="site-nav" aria-label="Physics activities">
+<a href="index.html">KE vs PE</a>
+<a href="period-vs-frequency.html">Period vs Frequency</a>
+<a href="spring-energy.html">Spring Energy</a>
+<a href="spring-lab.html" aria-current="page">Spring Lab</a>
+<a href="hookes-law.html">Hooke’s Law</a>
+</nav>
+<main>
+<h1>Spring Lab: heavy and slow vs stiff and snappy</h1>
+<p class="sub">Change the mass and stiffness of two springs, then watch how fast each one bounces. Drag a block down and let go to start it moving.</p>
+
+<div class="presets" role="group" aria-label="Presets">
+  <button data-p="mass">Effect of mass</button>
+  <button data-p="stiff">Effect of stiffness</button>
+  <button data-p="both">Heavy and soft vs light and stiff</button>
+</div>
+<div class="ctrls">
+  <button id="pause">Pause</button>
+  <button id="slow">Slow motion: off</button>
+  <button id="reset">Restart both</button>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<section class="card cmp" aria-live="polite">
+  <h2>Side by side</h2>
+  <div class="row"><strong>Period<br><small style="color:var(--mute);font-weight:500">time per bounce</small></strong>
+    <div><div class="bar"><i id="pA" style="background:var(--a)"></i><em id="pAt"></em></div><div class="bar"><i id="pB" style="background:var(--b)"></i><em id="pBt"></em></div></div></div>
+  <div class="row"><strong>Frequency<br><small style="color:var(--mute);font-weight:500">bounces per second</small></strong>
+    <div><div class="bar"><i id="fA" style="background:var(--a)"></i><em id="fAt"></em></div><div class="bar"><i id="fB" style="background:var(--b)"></i><em id="fBt"></em></div></div></div>
+  <div class="insight" id="insight"></div>
+  <div class="eq">T = 2π √(m / k) &nbsp;&nbsp; f = 1 / T</div>
+</section>
+
+</main>
+
+<script>
+(function(){
+var cfg=[{n:"Spring A",c:"--a",m:4,k:20},{n:"Spring B",c:"--b",m:1,k:80}];
+var S=cfg.map(function(c,i){return{n:c.n,col:c.c,m:c.m,k:c.k,A:50,phase:0,disp:50,hist:[],drag:false,id:i}});
+var grid=document.getElementById("grid");
+S.forEach(function(s,i){
+  var d=document.createElement("div");d.className="card";
+  d.innerHTML='<h2><span class="dot" style="background:var('+s.col+')"></span>'+s.n+'</h2>'+
+  '<canvas id="cv'+i+'" role="img" aria-label="'+s.n+' animation. Drag the block to pull it."></canvas>'+
+  '<div class="ctl"><label for="m'+i+'">Mass</label><input id="m'+i+'" type="range" min="0.5" max="8" step="0.5" value="'+s.m+'"><output id="mo'+i+'"></output></div>'+
+  '<div class="ctl"><label for="k'+i+'">Stiffness</label><input id="k'+i+'" type="range" min="5" max="200" step="5" value="'+s.k+'"><output id="ko'+i+'"></output></div>'+
+  '<div class="read"><div><b id="T'+i+'"></b><span>Period (s)</span></div><div><b id="F'+i+'"></b><span>Frequency (Hz)</span></div><div><b id="N'+i+'">0</b><span>Bounces so far</span></div></div>';
+  grid.appendChild(d);
+  s.cv=d.querySelector("canvas");s.ctx=s.cv.getContext("2d");
+  d.querySelector("#m"+i).oninput=function(e){s.m=+e.target.value;upd()};
+  d.querySelector("#k"+i).oninput=function(e){s.k=+e.target.value;upd()};
+  var cv=s.cv;
+  function py(e){var r=cv.getBoundingClientRect();return (e.clientY-r.top)*(cv.height/(window.devicePixelRatio||1))/r.height}
+  cv.onpointerdown=function(e){s.drag=true;cv.setPointerCapture(e.pointerId);cv.style.cursor="grabbing";mv(e)};
+  function mv(e){if(!s.drag)return;s.disp=Math.max(-70,Math.min(70,py(e)-YEQ))}
+  cv.onpointermove=mv;
+  cv.onpointerup=cv.onpointercancel=function(){if(!s.drag)return;s.drag=false;cv.style.cursor="grab";s.A=Math.abs(s.disp)<4?4:s.disp;s.phase=0;s.cycles0=0;s.hist=[]};
+});
+var YEQ=190,paused=false,slow=false;
+function T(s){return 2*Math.PI*Math.sqrt(s.m/s.k)}
+function r2(x){return (Math.round(x*100)/100).toString()}
+function upd(){
+  S.forEach(function(s,i){
+    document.getElementById("mo"+i).textContent=s.m+" kg";
+    document.getElementById("ko"+i).textContent=s.k+" N/m";
+    document.getElementById("T"+i).textContent=T(s).toFixed(2);
+    document.getElementById("F"+i).textContent=(1/T(s)).toFixed(2);
+  });
+  var a=S[0],b=S[1],Ta=T(a),Tb=T(b);
+  function set(id,v,mx,t){document.getElementById(id).style.width=Math.min(100,v/mx*100)+"%";document.getElementById(id+"t").textContent=t}
+  set("pA",Ta,8,"A: "+Ta.toFixed(2)+" s");set("pB",Tb,8,"B: "+Tb.toFixed(2)+" s");
+  set("fA",1/Ta,3.2,"A: "+(1/Ta).toFixed(2)+" Hz");set("fB",1/Tb,3.2,"B: "+(1/Tb).toFixed(2)+" Hz");
+  var msg,sameK=a.k===b.k,sameM=a.m===b.m;
+  if(sameK&&sameM)msg="Both springs are identical, so they bounce in step. Change a slider to see what happens.";
+  else if(sameK){var h=a.m>b.m?a:b,l=h===a?b:a,r=h.m/l.m;msg=h.n+" has "+r2(r)+"× the mass, so its period is √"+r2(r)+" = "+r2(Math.sqrt(r))+"× longer and its frequency is "+r2(Math.sqrt(r))+"× lower.";}
+  else if(sameM){var s2=a.k>b.k?a:b,w=s2===a?b:a,r=s2.k/w.k;msg=s2.n+" is "+r2(r)+"× stiffer, so its period is "+r2(Math.sqrt(r))+"× shorter and its frequency is "+r2(Math.sqrt(r))+"× higher.";}
+  else{var f=Ta>Tb?a:b,q=Ta>Tb?Ta/Tb:Tb/Ta;msg=f.n+" is the slower one: each bounce takes "+r2(q)+"× as long. Try matching mass or stiffness to isolate one effect.";}
+  document.getElementById("insight").textContent=msg;
+}
+function setP(p){
+  var v={mass:[[1,50],[4,50]],stiff:[[2,25],[2,100]],both:[[4,20],[1,80]]}[p];
+  S.forEach(function(s,i){s.m=v[i][0];s.k=v[i][1];s.A=50;s.disp=50;s.phase=0;s.hist=[];
+    document.getElementById("m"+i).value=s.m;document.getElementById("k"+i).value=s.k});
+  upd();
+}
+document.querySelectorAll("[data-p]").forEach(function(b){b.onclick=function(){setP(b.dataset.p)}});
+document.getElementById("pause").onclick=function(e){paused=!paused;e.target.textContent=paused?"Play":"Pause"};
+document.getElementById("slow").onclick=function(e){slow=!slow;e.target.textContent="Slow motion: "+(slow?"on":"off")};
+document.getElementById("reset").onclick=function(){S.forEach(function(s){s.phase=0;s.A=50;s.disp=50;s.hist=[]})};
+
+var HW=6; // seconds of trace shown
+function size(s){var d=window.devicePixelRatio||1,w=s.cv.clientWidth,h=s.cv.clientHeight;
+  if(s.cv.width!==Math.round(w*d)){s.cv.width=Math.round(w*d);s.cv.height=Math.round(h*d)}
+  s.ctx.setTransform(d,0,0,d,0,0);return[w,h]}
+function draw(s,css){
+  var wh=size(s),W=wh[0],H=wh[1],c=s.ctx,col=css.getPropertyValue(s.col).trim(),ink=css.getPropertyValue("--ink").trim(),mute=css.getPropertyValue("--mute").trim(),line=css.getPropertyValue("--line").trim(),card=css.getPropertyValue("--card").trim();
+  c.clearRect(0,0,W,H);
+  var sx=Math.min(W*0.3,110),bw=Math.min(100,W*0.3),bh=30+s.m*8,top=YEQ+s.disp;
+  // ceiling
+  c.fillStyle=mute;c.fillRect(sx-bw/2-10,0,bw+20,10);
+  // equilibrium line
+  c.setLineDash([5,5]);c.strokeStyle=line;c.lineWidth=2;c.beginPath();c.moveTo(6,YEQ+bh/2);c.lineTo(W-6,YEQ+bh/2);c.stroke();c.setLineDash([]);
+  // spring coils: thicker = stiffer
+  var n=12,y0=10,y1=top,amp=14,seg=(y1-y0-24)/n;
+  c.strokeStyle=ink;c.lineWidth=1.5+s.k/28;c.lineJoin="round";c.beginPath();c.moveTo(sx,y0);c.lineTo(sx,y0+12);
+  for(var i=0;i<n;i++){c.lineTo(sx+(i%2?-amp:amp),y0+12+seg*(i+.5))}
+  c.lineTo(sx,y1-12);c.lineTo(sx,y1);c.stroke();
+  // block
+  c.fillStyle=col;c.beginPath();c.roundRect(sx-bw/2,top,bw,bh,8);c.fill();
+  c.fillStyle="#fff";c.font="900 16px Nunito,system-ui,sans-serif";c.textAlign="center";c.textBaseline="middle";
+  c.fillStyle=card;c.fillText(s.m+" kg",sx,top+bh/2);
+  // graph
+  var gx=sx+bw/2+26,gw=W-gx-10;
+  c.fillStyle=mute;c.font="700 12px Nunito,system-ui,sans-serif";c.textAlign="left";c.textBaseline="alphabetic";
+  c.fillText("position over time",gx,H-8);
+  c.strokeStyle=col;c.lineWidth=3;c.beginPath();
+  var now=s.t,first=true;
+  s.hist.forEach(function(p){var x=gx+(now-p.t)/HW*gw,y=YEQ+bh/2+p.y;if(x>gx+gw)return;if(first){c.moveTo(x,y);first=false}else c.lineTo(x,y)});
+  c.stroke();
+  // link from block to trace head
+  c.strokeStyle=col;c.globalAlpha=.35;c.lineWidth=2;c.beginPath();c.moveTo(sx+bw/2,top+bh/2);c.lineTo(gx,YEQ+bh/2+s.disp);c.stroke();c.globalAlpha=1;
+  c.fillStyle=col;c.beginPath();c.arc(gx,YEQ+bh/2+s.disp,5,0,7);c.fill();
+}
+var last=performance.now();
+function frame(now){
+  var dt=Math.min(.05,(now-last)/1000);last=now;if(slow)dt*=.3;
+  var css=getComputedStyle(document.documentElement);
+  S.forEach(function(s,i){
+    s.t=(s.t||0);
+    if(!paused){
+      s.t+=dt;
+      if(!s.drag){s.phase+=Math.sqrt(s.k/s.m)*dt;s.disp=s.A*Math.cos(s.phase)}
+      s.hist.push({t:s.t,y:s.disp});
+      while(s.hist.length&&s.t-s.hist[0].t>HW)s.hist.shift();
+    }
+    var N=document.getElementById("N"+i);N.textContent=Math.floor(Math.max(0,s.phase)/(2*Math.PI));
+    draw(s,css);
+  });
+  requestAnimationFrame(frame);
+}
+upd();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
