@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KE vs PE: Energy and Position</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3F6F4;--card:#FFFFFF;--ink:#17252B;--mute:#5B6B72;--line:#D5DEDB;--ke:#E8A100;--pe:#2467D6;--amp:#7A4FD6;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1A1E;--card:#17252B;--ink:#EAF2EF;--mute:#9FB1B8;--line:#2A3C43;--ke:#FFC23D;--pe:#6EA3FF;--amp:#A98BFF;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F1A1E;--card:#17252B;--ink:#EAF2EF;--mute:#9FB1B8;--line:#2A3C43;--ke:#FFC23D;--pe:#6EA3FF;--amp:#A98BFF;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:clamp(26px,4vw,40px);font-weight:900;margin:0 0 14px;letter-spacing:-.01em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:16px}
+canvas{width:100%;height:470px;display:block;background:var(--bg);border-radius:12px;touch-action:none;cursor:grab}
+button{font:inherit;font-weight:700;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:999px;cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--pe);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
+.ctl{display:grid;grid-template-columns:78px 130px 62px;align-items:center;gap:8px}
+.ctl output{text-align:right;font-weight:900}
+input[type=range]{width:100%;height:28px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.read{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.read div{border-radius:12px;padding:10px;text-align:center;background:var(--bg);border-top:6px solid}
+.read b{display:block;font-size:26px;font-weight:900;line-height:1.1}
+.read span{font-size:14px;color:var(--mute);font-weight:700}
+<style>
+.site-nav{max-width:1100px;margin:0 auto;padding:12px 16px 0;display:flex;gap:8px;flex-wrap:wrap}
+.site-nav a{display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:999px;color:var(--ink);background:var(--card);text-decoration:none;font:700 13px Nunito,system-ui,sans-serif}
+.site-nav a:hover,.site-nav a[aria-current="page"]{border-color:var(--pe,var(--b,#2467D6));background:var(--bg)}
+</style>
+</style>
+</head>
+<body>
+<nav class="site-nav" aria-label="Physics activities">
+<a href="index.html" aria-current="page">KE vs PE</a>
+<a href="period-vs-frequency.html">Period vs Frequency</a>
+<a href="spring-energy.html">Spring Energy</a>
+<a href="spring-lab.html">Spring Lab</a>
+<a href="hookes-law.html">Hooke’s Law</a>
+</nav>
+<main>
+<h1>KE vs PE: energy at every position</h1>
+<div class="card"><div class="top">
+  <div class="btns"><button id="pause">Pause</button><button id="slow">Slow motion: off</button><button id="reset">Restart</button></div>
+  <div class="ctl"><label for="k">Stiffness</label><input id="k" type="range" min="10" max="100" step="5" value="40"><output id="ko"></output></div>
+  <div class="ctl"><label for="m">Mass</label><input id="m" type="range" min="0.5" max="3" step="0.5" value="1"><output id="mo"></output></div>
+</div></div>
+<div class="card"><canvas id="cv" role="img" aria-label="Graph of kinetic and potential energy against position, with a block on a spring below it"></canvas></div>
+<div class="read">
+  <div style="border-color:var(--ke)"><b id="kj"></b><span>Kinetic energy (KE)</span></div>
+  <div style="border-color:var(--pe)"><b id="pj"></b><span>Potential energy (PE)</span></div>
+  <div style="border-color:var(--ink)"><b id="tj"></b><span>Total energy</span></div>
+</div>
+</main>
+<script>
+(function(){
+function $(i){return document.getElementById(i)}
+var cv=$("cv"),c=cv.getContext("2d");
+var k=40,m=1,A=0.25,phase=0,d=A,drag=false,paused=false,slow=false,t0=performance.now(),XM=0.32,W=0,Z={};
+function upd(){$("ko").textContent=k+" N/m";$("mo").textContent=m+" kg"}
+$("k").oninput=function(e){k=+e.target.value;upd()};
+$("m").oninput=function(e){m=+e.target.value;upd()};
+$("pause").onclick=function(e){paused=!paused;e.target.textContent=paused?"Play":"Pause"};
+$("slow").onclick=function(e){slow=!slow;e.target.textContent="Slow motion: "+(slow?"on":"off")};
+$("reset").onclick=function(){phase=0;d=A};
+function mv(e){if(!drag)return;var r=cv.getBoundingClientRect();d=Math.max(-XM,Math.min(XM,(e.clientX-r.left-Z.cx)/Z.s))}
+cv.onpointerdown=function(e){drag=true;cv.setPointerCapture(e.pointerId);cv.style.cursor="grabbing";mv(e)};
+cv.onpointermove=mv;
+cv.onpointerup=cv.onpointercancel=function(){if(!drag)return;drag=false;cv.style.cursor="grab";A=Math.max(0.05,Math.abs(d));phase=d>=0?0:Math.PI};
+function frame(now){
+  var dt=Math.min(.05,(now-t0)/1000);t0=now;if(slow)dt*=.3;
+  var w=Math.sqrt(k/m);
+  if(!paused&&!drag)phase+=w*dt;
+  if(!drag)d=A*Math.cos(phase);
+  var PE=.5*k*d*d,E=drag?PE:.5*k*A*A,KE=Math.max(0,E-PE),Emax=.5*k*XM*XM*1.05;
+  var css=getComputedStyle(document.documentElement),V=function(n){return css.getPropertyValue(n).trim()};
+  var dpr=window.devicePixelRatio||1,Wd=cv.clientWidth,H=cv.clientHeight;
+  if(cv.width!==Math.round(Wd*dpr)){cv.width=Math.round(Wd*dpr);cv.height=Math.round(H*dpr)}
+  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,Wd,H);
+  var gx0=46,gx1=Wd-16,baseY=300,topY=34,cx=(gx0+gx1)/2,s=(gx1-gx0)/2/XM;Z.cx=cx;Z.s=s;
+  var X=function(x){return cx+x*s},Y=function(e){return baseY-Math.min(1.1,e/Emax)*(baseY-topY)};
+  var ink=V("--ink"),mute=V("--mute"),line=V("--line"),ke=V("--ke"),pe=V("--pe"),amp=V("--amp");
+  c.font="800 13px Nunito,system-ui,sans-serif";
+  // equilibrium + amplitude verticals
+  c.lineWidth=2;c.setLineDash([8,7]);c.strokeStyle=line;c.beginPath();c.moveTo(cx,topY-10);c.lineTo(cx,H-10);c.stroke();
+  c.setLineDash([3,6]);c.strokeStyle=amp;c.lineWidth=2.5;
+  [-1,1].forEach(function(q){c.beginPath();c.moveTo(X(q*A),topY-10);c.lineTo(X(q*A),H-10);c.stroke()});c.setLineDash([]);
+  c.fillStyle=amp;c.textAlign="center";c.textBaseline="bottom";c.fillText("\u2212A",X(-A),topY-12);c.fillText("+A",X(A),topY-12);
+  // axes
+  c.strokeStyle=mute;c.lineWidth=2;c.beginPath();c.moveTo(gx0,topY-10);c.lineTo(gx0,baseY);c.lineTo(gx1,baseY);c.stroke();
+  c.fillStyle=mute;c.textAlign="left";c.textBaseline="top";c.fillText("energy",gx0+6,topY-8);
+  c.textAlign="center";c.fillText("position (0 = resting point)",cx,baseY+8);
+  // PE parabola
+  var N=60,i,x;
+  c.beginPath();c.moveTo(X(-XM),baseY);for(i=0;i<=N;i++){x=-XM+2*XM*i/N;c.lineTo(X(x),Y(.5*k*x*x))}c.lineTo(X(XM),baseY);c.closePath();c.globalAlpha=.18;c.fillStyle=pe;c.fill();c.globalAlpha=1;
+  c.beginPath();for(i=0;i<=N;i++){x=-XM+2*XM*i/N;i?c.lineTo(X(x),Y(.5*k*x*x)):c.moveTo(X(x),Y(.5*k*x*x))}c.strokeStyle=pe;c.lineWidth=4;c.stroke();
+  // KE curve within +-A
+  var Et=.5*k*A*A;
+  c.beginPath();c.moveTo(X(-A),baseY);for(i=0;i<=N;i++){x=-A+2*A*i/N;c.lineTo(X(x),Y(Et-.5*k*x*x))}c.lineTo(X(A),baseY);c.closePath();c.globalAlpha=.2;c.fillStyle=ke;c.fill();c.globalAlpha=1;
+  c.beginPath();for(i=0;i<=N;i++){x=-A+2*A*i/N;i?c.lineTo(X(x),Y(Et-.5*k*x*x)):c.moveTo(X(x),Y(Et-.5*k*x*x))}c.strokeStyle=ke;c.lineWidth=4;c.stroke();
+  // total
+  c.setLineDash([6,6]);c.strokeStyle=ink;c.lineWidth=2;c.beginPath();c.moveTo(gx0,Y(Et));c.lineTo(gx1,Y(Et));c.stroke();c.setLineDash([]);
+  c.fillStyle=ink;c.textAlign="right";c.textBaseline="bottom";c.fillText("total",gx1,Y(Et)-5);
+  // stacked marker at current position
+  var mx=X(d);
+  c.fillStyle=pe;c.fillRect(mx-8,Y(PE),16,baseY-Y(PE));c.fillStyle=ke;c.fillRect(mx-8,Y(E),16,Y(PE)-Y(E));
+  c.fillStyle=pe;c.beginPath();c.arc(mx,Y(PE),6,0,7);c.fill();c.fillStyle=ke;c.beginPath();c.arc(mx,Y(KE),6,0,7);c.fill();
+  // horizontal spring row
+  var ry=392,bw=70,bh=34+m*10,n=12,wl=14,x1=mx-bw/2;
+  c.fillStyle=mute;c.fillRect(6,ry-48,10,96);
+  c.strokeStyle=ink;c.lineWidth=1.5+k/28;c.lineJoin="round";c.beginPath();c.moveTo(16,ry);c.lineTo(28,ry);
+  var seg=(x1-28-12)/n;for(i=0;i<n;i++)c.lineTo(28+seg*(i+.5),ry+(i%2?-wl:wl));
+  c.lineTo(x1-12,ry);c.lineTo(x1,ry);c.stroke();
+  c.fillStyle=ke;c.globalAlpha=.3+.7*(E>0?KE/E:0);c.beginPath();c.roundRect(x1,ry-bh/2,bw,bh,10);c.fill();c.globalAlpha=1;
+  c.strokeStyle=ke;c.lineWidth=3;c.beginPath();c.roundRect(x1,ry-bh/2,bw,bh,10);c.stroke();
+  c.fillStyle=ink;c.font="900 15px Nunito,system-ui,sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(m+" kg",mx,ry);
+  $("kj").textContent=KE.toFixed(2)+" J";$("pj").textContent=PE.toFixed(2)+" J";$("tj").textContent=E.toFixed(2)+" J";
+  requestAnimationFrame(frame);
+}
+upd();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
